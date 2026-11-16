@@ -1,0 +1,19 @@
+{
+  "example-store": {
+    "vendor": "Chatbase",
+    "widget": "chatbase",
+    "kind": "store",
+    "url": "https://store.example.com/",
+    "platform": "shopify",
+    "timezone": "America/New_York",
+    "source": "found by us"
+  },
+  "example-ns-app": {
+    "vendor": "Chatbase",
+    "widget": "chatbase",
+    "kind": "non-store",
+    "url": "https://app.example.com/help",
+    "timezone": "Europe/London",
+    "source": "found by us"
+  }
+}

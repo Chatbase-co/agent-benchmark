@@ -1,0 +1,11 @@
+{
+  "example-store": {
+    "basedOn": "https://store.example.com/",
+    "facts": [
+      { "id": "terrain", "asksAbout": "what terrain they run on", "answer": "Mostly rocky mountain trails." },
+      { "id": "distance", "asksAbout": "how far they usually run", "answer": "Around 10 to 15 km at a time." },
+      { "id": "size", "asksAbout": "their shoe size", "answer": "US men's 10." },
+      { "id": "fit", "asksAbout": "whether their feet are wide or narrow", "answer": "My feet are a bit wide." }
+    ]
+  }
+}

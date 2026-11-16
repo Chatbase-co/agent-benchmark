@@ -1,0 +1,14 @@
+{
+  "example-store": [
+    {
+      "id": "p1",
+      "product": "Example Ridge Trail Shoe",
+      "url": "https://store.example.com/products/ridge-trail-shoe",
+      "price": "129.00",
+      "options": "Size: 8, 9, 10, 11, 12 / Colour: Slate, Moss",
+      "photo": "images/example-store-p1.jpg",
+      "pickedBy": "product type, one-third point by price of 24",
+      "checked": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+
+# Run outputs are produced by a run and never committed
+runs/
+results/
+*.mp4
+*.webm
+
+# Secrets (Bun loads .env automatically)
+.env
+.env.*
+scripts/.last-try-*.png

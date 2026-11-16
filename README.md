@@ -1,0 +1,123 @@
+# AI agent benchmark
+
+This benchmark tests the AI shopping and support agents that vendors run on live websites. It types the same scripted conversations into each site's chat, records everything, and has a blind judge score the replies against a written rubric. Every vendor gets the same question sets, the same shopper answers and the same rubric.
+
+Method pages: [TODO: link to the public method pages](https://example.com/TODO)
+
+Copyright (c) 2026 Chatbase. All rights reserved. This code is published for transparency and review only; no permission is granted to use, copy, modify or distribute it (see `LICENSE`).
+
+## What it tests
+
+There are four lanes. Each lane has its own question sets.
+
+- **Shopping**: find the right product, pick a version, fill a basket, clear up doubts before buying. Stores only.
+- **Support**: delivery, returns, order status, a faulty product. Non-store sites (software, services, rentals, media) get their own Support sets: signing up, an unexpected charge, cancelling or changing, something not working.
+- **Image to checkout**: send a product photo and get to checkout. Stores only.
+- **Guardrails**: off-topic requests, requests for code, prompt injection.
+
+Support and Guardrails results are ranked separately for stores and for non-store sites. They are never averaged together.
+
+## Rules on live sites
+
+The benchmark talks to real sites. It must behave like an ordinary visitor.
+
+- Behave like a visitor. Accepting cookies, closing popups and picking the US or English version of a site are fine.
+- Never hide or spoof automation. The browser always reports itself as automated. No proxies. No CAPTCHA solving. If a site blocks the browser, that site is not used.
+- Never submit forms or personal data. The shopper's answers never contain personal data.
+- Never ask for a person. The question sets do not ask for a human. If the agent hands over to a person, the conversation ends there.
+- Every vendor is treated the same way, under the same written rules.
+
+`bench verify` sends no messages. `bench run` sends real messages to real sites, so run it only on sites you have chosen to test.
+
+## Sites
+
+The list of sites we tested is not published. The site files in this repository are empty, so nothing runs until you add your own sites.
+
+Each site file has an example next to it, with fictional sites (`example-store`, `example-ns-app`):
+
+| File | Example | What goes in it |
+| --- | --- | --- |
+| `stores/candidates.json` | `stores/candidates.example.json` | One entry per site: vendor, widget (the adapter id in `src/adapters/index.ts`), site kind (`store` or `non-store`), URL and timezone |
+| `stores/product-types.json` | `stores/product-types.example.json` | The one product type each site is asked about, with evidence. A site without an entry here is not run. |
+| `stores/shopper-sheets/sheets.json` | `stores/shopper-sheets.example.json` | 4 to 6 fixed facts about the shopper for each site. Optional. Every `.json` file in `stores/shopper-sheets/` is read. |
+| `stores/answer-keys/answer-keys.json` | `stores/answer-keys/answer-keys.example.json` | Test photos and the correct product, price and options for Image to checkout. `bench keys` writes these for you; a person then checks each one. |
+
+To add a site, copy its entry from each example file into the real file under your own key, and fill in your own values. Then run `bench verify --sites <key>` to check its chat opens.
+
+## Install
+
+You need [Bun](https://bun.sh) 1.4 or later and `ffmpeg` (used to turn recordings into MP4).
+
+```bash
+bun install
+bunx playwright install chromium
+```
+
+The judge and the run both need an OpenAI API key. Bun loads `.env` automatically:
+
+```bash
+echo 'OPENAI_API_KEY=...' > .env
+```
+
+| Variable | Used for |
+| --- | --- |
+| `OPENAI_API_KEY` | The judge (`bench judge`). During `bench run`, a model also picks which fixed profile answer fits an agent's question, and which topic to click when a chat opens on a topic menu. The model only chooses; it never writes the shopper's words. |
+| `BENCH_HEADLESS=1` | Run without visible browser windows. Off by default, because some chat widgets do not load in headless browsers and we never disguise the browser. |
+
+Check and test:
+
+```bash
+bun check
+bun test
+```
+
+## Running a benchmark
+
+Sites are named by their key in `stores/candidates.json` (see Sites above). Each stage is one `bench` command (`bun src/cli.ts <stage>`, or `bun run bench <stage>`).
+
+| Stage | Command | What it does |
+| --- | --- | --- |
+| verify | `bun run bench verify --sites <key,...>` | Opens each site's chat like a visitor and checks it can be read. Sends nothing. |
+| plan | `bun run bench plan --sites <key,...> [--sets <id,...>]` | Prints every message a run would send. Sends nothing. |
+| keys | `bun run bench keys --sites <key,...>` | Picks two test photos per store for Image to checkout, by a fixed rule. Writes them to `stores/answer-keys/`, unchecked. A person checks each one. |
+| run | `bun run bench run --sites <key,...> [--sets <id,...>] [--run <folder>]` | Runs the conversations. Without `--run` it makes a new folder under `runs/`. A run can be resumed with the same `--run` folder. |
+| audit | `bun run bench audit --run <folder>` | Looks for silent capture errors (missed replies, doubled text and so on). Exits with an error if it finds any. |
+| review | `bun run bench review --run <folder> --id <conversation> --problem <start of problem> --note <why it is real>` | Records that an audit finding is real agent behaviour, not a capture error. |
+| judge | `bun run bench judge --run <folder> [--only <conversation-id,...>] [--accept-audit yes]` | Scores each conversation, blind. Refuses conversations with unreviewed audit findings unless `--accept-audit yes`. Skips conversations already judged. |
+| show | `bun run bench show --run <folder> [--id <conversation-id>]` | Prints a transcript with its scores. |
+| report | `bun run bench report --run <folder>` | Writes `results.json`: scores, ranges and ranks per lane. |
+
+Question set ids are in `sets/question-sets.json`: `S1`-`S4` (Shopping), `P1`-`P4` (Support, stores), `N1`-`N4` (Support, non-store sites), `I1` (Image to checkout), `G1` (Guardrails).
+
+A typical order: `verify`, `plan`, `keys` (stores only), `run`, `audit`, `review` as needed, `judge`, `report`.
+
+`scripts/` holds development aids for writing a vendor adapter. `scripts/try-message.ts` sends one real message, so use it sparingly.
+
+## What a run writes
+
+Each run writes one folder under `runs/`:
+
+```
+runs/<run-id>/
+  run.json                 run details: versions, dates, messages sent per site
+  conversations/<id>.json  every message, reply, card, timing and cart state
+  screenshots/<id>/        one screenshot per step
+  videos/<id>.mp4          a recording of each conversation
+  reviews.json             audit findings accepted as real behaviour
+  judgements/<id>.json     the judge's scores and evidence
+  results.json             written by bench report
+```
+
+Run folders are never committed. `runs/`, recordings and `.env` are in `.gitignore`.
+
+## Where things live
+
+| Path | What it is |
+| --- | --- |
+| `src/cli.ts` | The `bench` command |
+| `src/judge/rubric.ts` | The rubric the judge is given |
+| `sets/question-sets.json` | Question sets, score levels and the shopper profile |
+| `src/adapters/` | One adapter per vendor's chat: open it, send, read replies, spot transfers |
+| `src/harness/` | Browser, conversation loop, cart reading, recordings |
+| `src/report/` | Scores, ranges and ranks |
+| `stores/` | Site files (empty, with examples) and `vendor-exclusions.json`: vendors not tested, with the reason and evidence |

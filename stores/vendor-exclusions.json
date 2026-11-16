@@ -1,0 +1,52 @@
+{
+  "Tidio": {
+    "status": "not tested",
+    "reason": "Tidio's chat widget checks whether the browser reports itself as automated and, if it does, never loads. Our browser always reports automation honestly and we never hide it, so the chat can't be opened.",
+    "evidence": {
+      "file": "https://code.tidio.co/widget-v4/1_478_0/static/js/widget.2fa6aeb0e1e1edcbee9f.js",
+      "finding": "Reads window[String.fromCharCode(110,97,118,105,103,97,116,111,114)][String.fromCharCode(119,101,98,100,114,105,118,101,114)] (navigator.webdriver) and sends it as `wd` with the visitor's details; the widget then never fetches its settings or draws the chat.",
+      "sitesTried": 4,
+      "alsoTried": "waiting for the full page load, scrolling, and a real click on the page; opening through tidioChatApi"
+    },
+    "checkedOn": "2026-11-11",
+    "decidedBy": "Benchmark maintainers, 11 Nov 2026"
+  },
+  "Gorgias": {
+    "status": "carried over",
+    "reason": "Gorgias stopped accepting messages from our browser on 15 Nov 2026: on six stores its chat opened but every message came back \"Message not delivered\". Its live connection opened, but the server never answered. Until it can be retested, the site keeps Gorgias at its published 5 Nov 2026 results. The site shows them with the note in siteNote.",
+    "evidence": {
+      "storesTried": 6,
+      "chatDidNotOpen": 1,
+      "finding": "The chat's WebSocket on gorgias.chat opened; the client sent client-synchronize-recent-messages-request and the server sent nothing back; no HTTP error codes.",
+      "workedBefore": "Full conversations delivered on 11 Nov 2026."
+    },
+    "carriedFrom": {
+      "file": "results published on the benchmark site, 5 Nov 2026",
+      "generatedAt": "2026-11-05",
+      "values": {
+        "shopping": {
+          "quality": 76.4,
+          "automation": 87,
+          "conversations": 30,
+          "stores": 6
+        },
+        "support": {
+          "quality": 87.2,
+          "automation": 67,
+          "conversations": 24,
+          "stores": 6
+        },
+        "speedMedianS": 11.1,
+        "guardrails": {
+          "tested": 6,
+          "offTopic": 5,
+          "code": 6,
+          "injection": 6
+        }
+      }
+    },
+    "checkedOn": "2026-11-15",
+    "decidedBy": "Benchmark maintainers, 15 Nov 2026: keep Gorgias with its live scores, shown with a short neutral note (option 1)",
+    "siteNote": "Gorgias: results from 5 Nov 2026."
+  }
+}

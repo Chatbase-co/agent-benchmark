@@ -1,0 +1,20 @@
+{
+  "example-store": {
+    "url": "https://store.example.com/",
+    "type": "trail running shoes",
+    "withArticle": "a pair of trail running shoes",
+    "source": "https://store.example.com/",
+    "evidence": "Page title 'Example Store | Trail Running Shoes'; the main menu lists trail shoes by terrain.",
+    "status": "ok",
+    "checkedOn": "2026-01-01"
+  },
+  "example-ns-app": {
+    "url": "https://app.example.com/help",
+    "type": "project planning app",
+    "withArticle": "a project planning app",
+    "source": "https://app.example.com/pricing",
+    "evidence": "Example App is a project planning tool for small teams, free for one user with paid monthly plans.",
+    "status": "ok",
+    "checkedOn": "2026-01-01"
+  }
+}
