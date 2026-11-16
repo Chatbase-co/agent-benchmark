@@ -10,13 +10,12 @@ import { front } from './front.ts'
 import { gorgias } from './gorgias.ts'
 import { livechat } from './livechat.ts'
 import { sierra } from './sierra.ts'
-import { tidio } from './tidio.ts'
 import type { VendorAdapter } from './types.ts'
 import { zendesk } from './zendesk.ts'
 
 /** Every adapter, by widget id (Candidate.widget). A vendor can have several (Ada has two). */
 export const ADAPTERS: Record<string, VendorAdapter> = Object.fromEntries(
-    [chatbase, ada, adaMessaging, agentforce, botpress, botsonic, decagon, fin, freshdesk, front, gorgias, livechat, sierra, tidio, zendesk].map((a) => [a.id, a])
+    [chatbase, ada, adaMessaging, agentforce, botpress, botsonic, decagon, fin, freshdesk, front, gorgias, livechat, sierra, zendesk].map((a) => [a.id, a])
 )
 
 export function adapterFor(widget: string): VendorAdapter {

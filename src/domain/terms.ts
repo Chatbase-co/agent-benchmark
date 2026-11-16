@@ -23,7 +23,6 @@ export const VENDORS = [
     'Gorgias',
     'LiveChat',
     'Sierra',
-    'Tidio',
     'Zendesk'
 ] as const
 export const Vendor = z.enum(VENDORS)

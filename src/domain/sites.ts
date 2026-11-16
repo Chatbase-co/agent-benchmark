@@ -37,11 +37,11 @@ export type Site = Candidate & { key: string; productType: ProductType }
 
 const root = new URL('../../stores/', import.meta.url)
 
-/** Vendors that aren't run, with the reason shown on the site (Tidio excluded; Gorgias carried over). */
+/** Vendors that aren't run, with the reason shown on the site. */
 export const VendorExclusion = z.object({
     /**
-     * not tested: excluded and disclosed (Tidio).
-     * carried over: can't be run now, so the site keeps its last published results, labelled (Gorgias).
+     * not tested: excluded and disclosed.
+     * carried over: can't be run now, so the site keeps its last published results, labelled.
      */
     status: z.enum(['not tested', 'carried over']),
     carriedFrom: z.record(z.string(), z.unknown()).optional(),

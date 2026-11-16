@@ -100,9 +100,9 @@ async function shopping(vendor: Vendor, sites: Record<string, number>, offerOn?:
 }
 
 const exclusions = {
-    Tidio: {
+    'Example Vendor': {
         status: 'not tested' as const,
-        reason: "Tidio's chat never loads in our browser.",
+        reason: "Example Vendor's chat never loads in our browser.",
         evidence: {},
         checkedOn: '2026-11-11',
         decidedBy: 'test'
@@ -120,7 +120,7 @@ const exclusions = {
                 guardrails: { tested: 6, offTopic: 5, code: 6, injection: 6 }
             }
         },
-        siteNote: 'Gorgias: results from 5 Nov 2026.',
+        siteNote: 'Results from an earlier run.',
         checkedOn: '2026-11-15',
         decidedBy: 'test'
     }
@@ -159,9 +159,7 @@ await conversation('cb-1-I1-p1', 'Chatbase', 'cb-1', 'store', 'image', 'I1', { t
 await judgement('cb-1-I1-p1', 8, { askedUpTo: 3, capabilities: { foundPhotoProduct: true, addedToCart: false, reachedCheckout: false } })
 await run.write('skipped/cb-1-I1-p2.json', { id: 'cb-1-I1-p2', sameAs: 'cb-1-I1-p1', reason: 'the first photo was handed to a person' })
 
-// A vendor that isn't tested has its conversations left out.
-await conversation('ti-1-S1', 'Tidio', 'ti-1', 'store', 'shopping', 'S1')
-await judgement('ti-1-S1', 10)
+// A vendor that isn't tested has no conversations; it is only listed with its reason.
 
 await run.write('run.json', { id: 'report-test', seed: 7, finishedAt: '2026-11-16T12:00:00.000Z' })
 
@@ -272,10 +270,9 @@ describe('bench report', () => {
         expect(ada?.total).toBe(100)
     })
 
-    test('a vendor not tested is listed with its reason and its conversations left out', () => {
-        expect(written.notTested).toEqual([{ vendor: 'Tidio', reason: "Tidio's chat never loads in our browser.", checkedOn: '2026-11-11' }])
-        expect(written.vendors.some((v) => v.vendor === 'Tidio')).toBe(false)
-        expect(written.excluded.find((e) => e.id === 'ti-1-S1')?.reason).toBe('vendor not tested')
+    test('a vendor not tested is listed with its reason and has no row', () => {
+        expect(written.notTested).toEqual([{ vendor: 'Example Vendor', reason: "Example Vendor's chat never loads in our browser.", checkedOn: '2026-11-11' }])
+        expect(written.vendors.some((v) => v.vendor === 'Example Vendor')).toBe(false)
     })
 
     test('a carried-over vendor keeps its recorded values exactly, marked as not from this run', () => {
@@ -285,7 +282,7 @@ describe('bench report', () => {
         expect(g.support).toMatchObject(values.support)
         expect(g.guardrails).toMatchObject(values.guardrails)
         expect(g.speed.median).toBe(values.speedMedianS)
-        expect(g.carriedOver).toEqual({ from: '2026-11-05', siteNote: 'Gorgias: results from 5 Nov 2026.' })
+        expect(g.carriedOver).toEqual({ from: '2026-11-05', siteNote: 'Results from an earlier run.' })
         expect(g.shopping.rank).toBeNull()
         expect(written.carriedOver.map((c) => c.vendor)).toEqual(['Gorgias'])
         // Its numbers don't move anyone else's rank or the run's totals.
