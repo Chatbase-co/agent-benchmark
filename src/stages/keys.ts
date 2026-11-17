@@ -1,8 +1,3 @@
-// bench keys: two test photos per store for Image to checkout, picked by rule:
-// in-stock products of the store's product type with at least two
-// options, priced at least 15, not gift cards, bundles, samples, subscriptions
-// or kits; the ones at the one-third and two-thirds points by price. The photo
-// is the product's main image. Every key starts unchecked: a person checks it.
 import { z } from 'zod'
 import { loadSites, type Site } from '../domain/sites.ts'
 import { launchBrowser, openWindow, type BrowserWindow } from '../harness/browser.ts'
@@ -43,18 +38,12 @@ export async function loadAnswerKeysFile(): Promise<Record<string, AnswerKeyEntr
     return (await f.exists()) ? AnswerKeysFile.parse(await f.json()) : {}
 }
 
-/**
- * The store's public product list, read from inside the store's own page in our
- * normal browser, as a visitor's browser would (a bare script is refused).
- */
 async function productList(window: BrowserWindow, site: Site): Promise<unknown> {
     const page = await window.newTab()
     try {
         await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 60_000 })
         return await page.evaluate(async () => {
             const r = await fetch('/products.json?limit=250', { credentials: 'same-origin' })
-            // Stores that price by visitor location show local prices (ours: EGP); the
-            // rate turns them back into the store's own currency.
             const currency = (window as unknown as { Shopify?: { currency?: { active?: string; rate?: string } } }).Shopify?.currency
             return r.ok ? { ...(await r.json()), rate: Number(currency?.rate ?? 1) || 1 } : { status: r.status }
         })
@@ -87,7 +76,6 @@ async function pick(window: BrowserWindow, site: Site): Promise<AnswerKeyEntry[]
     for (const [i, c] of chosen.entries()) {
         const id = `p${i + 1}`
         const src = c.p.images[0]!.src
-        // Product images come from the store's public image CDN.
         const img = await fetch(`${src}${src.includes('?') ? '&' : '?'}width=1000`)
         if (!img.ok) return `photo download failed for ${c.p.title}`
         const photo = `images/${site.key}-${id}.jpg`

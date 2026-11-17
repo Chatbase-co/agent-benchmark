@@ -1,5 +1,3 @@
-// bench judge: one Decisions API request per conversation, blind.
-// Resumable: a conversation that already has a judgement is skipped.
 import { ALL_VENDOR_NAMES } from '../adapters/index.ts'
 import { ConversationRecord, type Judgement } from '../domain/records.ts'
 import { loadSets } from '../domain/sets.ts'
@@ -34,7 +32,6 @@ export async function judgeStage(run: RunDir, opts: { log?: (line: string) => vo
             log(`${conv.id}: nothing to judge (${conv.failure ?? 'no steps'})`)
             continue
         }
-        // A conversation with a capture problem is fixed and rerun, not judged.
         const problems = auditConversation(conv).filter((x) => !x.problem.startsWith('failed: chat did not open') && !isReviewed(x, reviews))
         if (problems.length && !opts.acceptAudit) {
             log(`${conv.id}: not judged, audit found: ${problems.map((x) => x.problem).join('; ')}`)

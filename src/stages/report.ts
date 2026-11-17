@@ -1,5 +1,3 @@
-// bench report: a run's conversations and judgements turned into results.json,
-// in the data shape the benchmark site reads (src/report/shape.ts).
 import { z } from 'zod'
 import { loadSets } from '../domain/sets.ts'
 import { loadVendorExclusions, type VendorExclusion } from '../domain/sites.ts'
@@ -23,7 +21,6 @@ export async function reportStage(
         sets: await loadSets(),
         exclusions: opts.exclusions ?? (await loadVendorExclusions()),
         run: runId,
-        // The recorded seed when the run has one, so the ranges can be reproduced.
         seed: info.seed ?? seedFrom(runId),
         generatedAt: (info.finishedAt ?? new Date().toISOString()).slice(0, 10)
     })

@@ -24,7 +24,6 @@ export const zendesk = makeAdapter({
             brand: [frame.locator('[data-garden-id="avatars.avatar"], header h1, header h2, header img, [role="dialog"] > div:first-child h1, [role="dialog"] > div:first-child img')]
         }
     },
-    // Every message sits in one wrapper; each bubble is a live region inside the log.
     messages: { item: '[role="log"] [aria-live="polite"]' },
     busy: '[role="log"] [data-garden-id^="loaders."]'
 })

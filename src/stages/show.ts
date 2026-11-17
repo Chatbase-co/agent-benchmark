@@ -1,4 +1,3 @@
-// bench show: one conversation as a readable transcript, with its scores once judged.
 import { ConversationRecord, Judgement } from '../domain/records.ts'
 import type { RunDir } from '../lib/run-dir.ts'
 

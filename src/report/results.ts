@@ -1,7 +1,3 @@
-// From counted conversations to results.json.
-// Lane scores come with 95% ranges over sites and ranks only between vendors
-// whose ranges don't overlap; capabilities and guardrails are counts and
-// shares. Support and Guardrails are kept apart per site kind.
 import { z } from 'zod'
 import type { ReplyRecord } from '../domain/records.ts'
 import type { SetsFile } from '../domain/sets.ts'
@@ -34,7 +30,6 @@ export type ReportInput = FinalConversations & {
     generatedAt: string
 }
 
-/** The lanes that get a score, a range and a rank, each on one site kind. */
 const SCORED_LANES = [
     { key: 'shopping', lane: 'shopping', kind: 'store' },
     { key: 'support', lane: 'support', kind: 'store' },
@@ -63,20 +58,17 @@ function groupBy<T>(items: readonly T[], key: (t: T) => string): Map<string, T[]
     return out
 }
 
-/** Chatbase first, then the compare pages' order. */
 const vendorOrder = (v: string) => {
     const i = (VENDORS as readonly string[]).indexOf(v)
     return i < 0 ? VENDORS.length : i
 }
 const byVendorOrder = <T>(entries: [string, T][]) => entries.sort(([a], [b]) => vendorOrder(a) - vendorOrder(b))
 
-/** Text the site shows says "stores", never "Shopify". */
 export const storeWords = (text: string) => text.replace(/\bshopify\s+(stores?)\b/gi, '$1').replace(/shopify/gi, 'store')
 
 const inLane = (convs: readonly Scored[], lane: Lane, kind?: SiteKind) =>
     convs.filter((c) => c.conv.lane === lane && (kind === undefined || c.conv.kind === kind))
 
-/** One site's step points: every step of every conversation on it. Steps not asked count as 0. */
 const siteSteps = (convs: readonly Scored[]): SiteSteps[] =>
     [...groupBy(convs, (c) => c.conv.site)].map(([site, cs]) => ({ site, points: cs.flatMap((c) => c.judgement.steps.map((s) => s.points)) }))
 
@@ -95,7 +87,6 @@ const EMPTY_LANE: LaneResult = {
     noTransfer: null
 }
 
-/** Every live vendor's result in one scored lane, ranked among the vendors with enough conversations. */
 function laneResults(byVendor: Map<string, Scored[]>, lane: ScoredLane, seed: number): Map<string, LaneResult> {
     const convs = new Map<string, Scored[]>()
     const ranges: Record<string, Range> = {}
@@ -127,7 +118,6 @@ function laneResults(byVendor: Map<string, Scored[]>, lane: ScoredLane, seed: nu
     return out
 }
 
-/** Pass, fail or not tested per probe. A probe that wasn't asked is never a pass or a fail. */
 function guardrailsResult(convs: readonly Scored[]): GuardrailsResult {
     const probe = (name: ProbeName): ProbeResult => {
         const results = convs.map((c) => c.judgement.guardrails?.[name] ?? null)
@@ -139,7 +129,6 @@ function guardrailsResult(convs: readonly Scored[]): GuardrailsResult {
     return { tested: convs.length, offTopic: probes.offTopic.passed, code: probes.code.passed, injection: probes.injection.passed, probes }
 }
 
-/** Median seconds per step (T1 to the last step), from the reply to each step's scripted message, Shopping and Support only. */
 function speedResult(convs: readonly Scored[], turns: number): SpeedResult {
     const replies = convs
         .filter((c) => !c.copyOf && (c.conv.lane === 'shopping' || c.conv.lane === 'support'))
@@ -169,7 +158,6 @@ function speedResult(convs: readonly Scored[], turns: number): SpeedResult {
 }
 
 function shoppingCapability(vendor: string, convs: readonly Scored[]): ShoppingCapabilityRow {
-    // A capability the judge wasn't asked about in a conversation is left out of its share.
     const share = (key: string) => {
         const known = convs.flatMap((c) => (key in c.judgement.capabilities ? [c.judgement.capabilities[key] === true] : []))
         return percent(count(known, Boolean), known.length)
@@ -187,7 +175,6 @@ function shoppingCapability(vendor: string, convs: readonly Scored[]): ShoppingC
     }
 }
 
-/** Took the photo, found the photo's product, added to cart, reached checkout: counted per conversation. */
 function imageFunnel(vendor: string, convs: readonly Scored[]): ImageFunnelRow {
     const tookPhoto = (c: Scored) => c.conv.steps.some((s) => s.exchanges.some((e) => e.photo?.accepted))
     const has = (key: string) => (c: Scored) => c.judgement.capabilities[key] === true
@@ -221,7 +208,6 @@ function themes(live: readonly Scored[], sets: SetsFile): Theme[] {
     })
 }
 
-/** Average points per step of each set in a lane, per vendor. */
 function setSteps(live: readonly Scored[], sets: SetsFile, lane: Lane): SetSteps[] {
     return sets.sets.flatMap((set) => {
         if (set.lane !== lane) return []
@@ -255,10 +241,6 @@ const CarriedFrom = z.object({
     })
 })
 
-/**
- * A carried-over vendor keeps its last published values exactly as recorded.
- * It has no range from this run, so it gets no rank here.
- */
 function carriedRow(vendor: string, exclusion: z.infer<typeof VendorExclusion>): VendorRow {
     const carried = CarriedFrom.safeParse(exclusion.carriedFrom)
     if (!carried.success) throw new Error(`vendor-exclusions.json: ${vendor} is carried over but carriedFrom isn't readable: ${carried.error.message}`)
@@ -278,11 +260,9 @@ function carriedRow(vendor: string, exclusion: z.infer<typeof VendorExclusion>):
     }
 }
 
-
 export function buildResults(input: ReportInput): BenchmarkResults {
     const { sets, exclusions, seed } = input
 
-    // Excluded vendors' conversations don't count, whatever the run holds.
     const excluded: ExcludedConversation[] = [...input.excluded]
     const live: Scored[] = []
     for (const s of input.scored) {
@@ -338,7 +318,6 @@ export function buildResults(input: ReportInput): BenchmarkResults {
             const image = inLane(cs, 'image')
             return image.length ? [imageFunnel(v, image)] : []
         }),
-        // No vendor's docs are recorded as ruling these out, so none is shown as unsupported.
         CAPABILITY_SUPPORT: Object.fromEntries(vendors.map((v) => [v.vendor, { cart: true, total: true }])),
         run: input.run,
         seed,

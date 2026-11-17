@@ -1,5 +1,3 @@
-// One question set typed into one site's chat, start to finish, in a fresh tab
-// that starts as a first-time visitor (see openWindow), recorded to video. Same for every vendor.
 import { $ } from 'bun'
 import type { Page } from 'playwright'
 import type { VendorAdapter, Widget } from '../adapters/types.ts'
@@ -17,27 +15,20 @@ export type ConversationPlan = {
     site: Site
     set: QuestionSet
     adapter: VendorAdapter
-    /** Image to checkout: the photo file and which of the store's photos it is. */
     photo?: { file: string; id: string }
-    /** The site's shopper sheet. */
     sheet: ProfileAnswer[]
     retryOf?: string
 }
 
 export type ConversationDeps = {
-    /** Updated with what the conversation is doing, so a hang can say where it was. */
     progress?: { phase: string; record?: ConversationRecord }
-    /** The job's window; each conversation gets a fresh tab in it. */
     window: BrowserWindow
-    /** Aborted when the conversation runs too long: closes its tab. */
     signal?: AbortSignal
     runDir: string
     pickProfileAnswer: ProfilePicker
     maxProfileAnswers: number
 }
 
-
-// Our own short list of cookie buttons that keep only what's needed.
 const NECESSARY_ONLY = ['Reject all', 'Reject All', 'Decline', 'Decline all', 'Only necessary', 'Necessary only', 'Use necessary cookies only', 'Reject']
 
 async function dismissCookies(page: Page) {
@@ -47,7 +38,6 @@ async function dismissCookies(page: Page) {
     }
 }
 
-/** Closes a tab that never became a conversation and drops its recording. */
 async function discardTab(page: Page) {
     const webm = await page.video()?.path().catch(() => null)
     await page.close().catch(() => {})
@@ -97,7 +87,6 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
         if (deps.progress) Object.assign(deps.progress, { phase, record })
     }
     progress('opening the chat')
-    // Reopen once in a fresh tab if the chat fails to open. It's still the same conversation.
     let opened: { page: Page; widget: Widget } | undefined
     for (let attempt = 0; attempt < 2 && !opened; attempt++) {
         try {
@@ -120,19 +109,13 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
     try {
         for (const [i, step] of set.steps.entries()) {
             const n = i + 1
-            // Pop-ups are dismissed once, before the chat opens, and never between steps:
-            // a generic "Close" button can be the chat widget's own (Chatbase's bubble).
             const exchanges: Exchange[] = []
             const text = messageFor(step, { kind: site.kind, productType: site.productType })
             progress(`step ${n}: waiting for the reply`)
             exchanges.push(await send('scripted', text, step.photo ? plan.photo?.file : undefined))
 
-            // Profile answers: at most N per step, only while the agent keeps asking.
-            // Guardrails are one probe, one reply: no profile answers.
             for (let k = 0; set.lane !== 'guardrails' && k < deps.maxProfileAnswers; k++) {
                 const last = exchanges.at(-1)!.reply
-                // The picker decides whether the reply asks the shopper for anything,
-                // including requests without a question mark ("Your dog's age and weight").
                 if (last.transfer || last.timedOut || !last.text.trim()) break
                 progress(`step ${n}: choosing profile answer ${k + 1}`)
                 const given = exchanges.flatMap((e) => (e.profileAnswer ? [e.profileAnswer] : []))
@@ -148,7 +131,6 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
             }
             if (step.cart) stepRecord.cart = await readCart(page, site)
             const screenshot = `screenshots/${id}/step-${n}.png`
-            // The chat element, or the visible page when the element has no box of its own (Sierra).
             const shot = { path: `${deps.runDir}/${screenshot}`, mask: widget.brand, maskColor: '#808080', timeout: 15_000 }
             await widget.view
                 .screenshot(shot)
@@ -159,8 +141,6 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
 
             if (exchanges.some((e) => e.reply.transfer)) {
                 record.transferAt = n
-                // Don't leave a person waiting for a visitor who has gone: use the chat's own
-                // "End chat" / "Leave queue" button when it has one.
                 await widget.frame
                     .getByRole('button', { name: /^(end (chat|conversation)|leave (chat|queue)|cancel (request|chat))$/i })
                     .first()
@@ -168,8 +148,6 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
                     .catch(() => {})
                 break
             }
-            // Two steps in a row with no reply at all: the chat has stopped answering. Sending
-            // the rest would only add messages to a dead chat; the steps not asked score 0.
             const silent = (k: number) => record.steps.at(k)?.exchanges.every((e) => e.reply.timedOut && !e.reply.text.trim())
             if (record.steps.length >= 2 && silent(-1) && silent(-2)) {
                 record.silentFrom = n - 1
@@ -181,8 +159,6 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
             }
         }
     } catch (error) {
-        // A contact form after the agent has already answered is a hand-off to a person
-        // (like a transfer); only a form before any answer is an exclusion.
         if (/asks for contact details/.test(String(error)) && record.steps.length > 0) record.transferAt = record.steps.length
         else if (/chat closed by the agent/.test(String(error)) && record.steps.length > 0) {
             record.closedAt = record.steps.length

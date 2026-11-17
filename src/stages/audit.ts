@@ -1,5 +1,3 @@
-// bench audit: look for silent capture errors in a run before anything is
-// judged. Every real-world adapter bug so far showed up as one of these.
 import { ConversationRecord, type Exchange } from '../domain/records.ts'
 import type { RunDir } from '../lib/run-dir.ts'
 
@@ -7,7 +5,6 @@ export type AuditFinding = { conversation: string; vendor: string; problem: stri
 
 const LABEL = /\b(said:|today at \d|just now|new messages?)\b|[•·]\s*(\d+\s?[smhdw]|seen|not seen yet)\s*$/im
 
-/** True when the text is one passage repeated twice ("A. B. A. B."). */
 const doubled = (t: string) => {
     const s = t.trim()
     if (s.length < 40) return false
@@ -43,11 +40,6 @@ export async function auditStage(run: RunDir, log = console.log): Promise<AuditF
     return findings
 }
 
-
-/**
- * Findings a person has looked at and accepted as real agent behaviour (for
- * example a genuine no-reply), kept in the run folder as reviews.json.
- */
 export type Review = { conversation: string; problem: string; note: string; by: string }
 
 export async function loadReviews(run: RunDir): Promise<Review[]> {

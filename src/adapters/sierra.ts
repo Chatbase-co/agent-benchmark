@@ -1,4 +1,3 @@
-// Sierra's chat lives in a shadow root under [data-sierra-chat-container].
 import { closePopups, makeAdapter } from './make.ts'
 
 const ROOT = '[data-sierra-chat-container]'

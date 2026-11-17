@@ -1,5 +1,3 @@
-// The judge's standing instructions. Kept identical across every request so
-// the API can cache it (it must stay over 1,024 tokens to be cached).
 import type { Level } from '../domain/sets.ts'
 
 export function rubricText(levels: Level[]): string {

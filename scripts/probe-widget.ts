@@ -1,6 +1,3 @@
-// Development aid: open a site's chat (sending nothing) and print the element
-// chain around the visible chat text, to choose an adapter's message selectors.
-//   bun scripts/probe-widget.ts <site-key>
 import { adapterFor } from '../src/adapters/index.ts'
 import { loadSites } from '../src/domain/sites.ts'
 import { launchBrowser } from '../src/harness/browser.ts'

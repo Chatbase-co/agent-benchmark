@@ -1,12 +1,3 @@
-// A run folder: everything one run produces. Never committed (see .gitignore).
-//
-// runs/<run-id>/
-//   run.json                    run details: versions, seed, messages sent per Chatbase site
-//   conversations/<id>.json     one per conversation, written as soon as it ends (resumable)
-//   screenshots/<id>/step-N.png
-//   videos/<id>.mp4
-//   judgements/<id>.json        one per conversation and judge
-//   results.json                written by bench report
 import type { z } from 'zod'
 
 export class RunDir {
@@ -33,13 +24,11 @@ export class RunDir {
         return this.file(rel).exists()
     }
 
-    /** Files under a sub-folder matching a glob, e.g. list('conversations', '*.json'). */
     async list(dir: string, pattern = '*.json'): Promise<string[]> {
         const out: string[] = []
         try {
             for await (const f of new Bun.Glob(`${dir}/${pattern}`).scan({ cwd: this.path })) out.push(f)
         } catch {
-            // the run folder doesn't exist yet
         }
         return out.sort()
     }

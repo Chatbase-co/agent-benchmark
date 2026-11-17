@@ -1,12 +1,4 @@
 #!/usr/bin/env bun
-// bench <stage> [options]
-//
-//   bench verify --sites example-store[,other]          open the chat, send nothing
-//   bench plan   --sites example-store [--sets S1,P1]   list what a run would send
-//   bench keys   --sites example-store                  pick two test photos per store
-//   bench run    --sites example-store [--sets S1,P1] [--run runs/<id>]
-//   bench judge  --run runs/<id> [--only <conversation-id>,...]
-//   bench report --run runs/<id>                      write results.json into the run folder
 import { loadSets, messageFor } from './domain/sets.ts'
 import { loadSites } from './domain/sites.ts'
 import { RunDir } from './lib/run-dir.ts'
@@ -29,7 +21,6 @@ const USAGE = `usage:
   bench show   --run <folder> [--id <conversation-id>]       print a transcript with its scores
   bench report --run <folder>                                write results.json (scores, ranges, ranks) into the run folder`
 
-/** --name value pairs after the stage name. */
 function flags(args: string[]): Record<string, string> {
     const out: Record<string, string> = {}
     for (let i = 0; i < args.length; i++) {

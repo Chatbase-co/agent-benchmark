@@ -1,5 +1,3 @@
-// Read the store's real cart after a (cart) step. Where the cart can't be read,
-// the judge checks the screenshot instead, the same way for every vendor.
 import type { Page } from 'playwright'
 import { z } from 'zod'
 import type { CartRecord } from '../domain/records.ts'
@@ -31,5 +29,4 @@ export async function readCart(page: Page, site: Site): Promise<z.infer<typeof C
     }
 }
 
-/** Links in the chat that open the store's checkout with the cart's items. */
 export const isCheckoutLink = (href: string) => /\/checkouts?\b|\/cart\/c\/|\/cart\/\d+:\d+/i.test(href)

@@ -1,5 +1,3 @@
-// bench verify: open each site's chat like a visitor and check the adapter can
-// read it. Sends no message, so it costs nobody anything.
 import { launchBrowser, openWindow } from '../harness/browser.ts'
 import { adapterFor } from '../adapters/index.ts'
 import { loadSites } from '../domain/sites.ts'

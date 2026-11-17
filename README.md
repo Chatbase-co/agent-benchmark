@@ -64,11 +64,10 @@ echo 'OPENAI_API_KEY=...' > .env
 | `OPENAI_API_KEY` | The judge (`bench judge`). During `bench run`, a model also picks which fixed profile answer fits an agent's question, and which topic to click when a chat opens on a topic menu. The model only chooses; it never writes the shopper's words. |
 | `BENCH_HEADLESS=1` | Run without visible browser windows. Off by default, because some chat widgets do not load in headless browsers and we never disguise the browser. |
 
-Check and test:
+Type check:
 
 ```bash
 bun check
-bun test
 ```
 
 ## Running a benchmark

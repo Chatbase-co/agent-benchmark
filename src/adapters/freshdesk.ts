@@ -1,4 +1,3 @@
-// Freshdesk's chat is Freshchat (Freddy AI).
 import { closePopups, frameOf, makeAdapter } from './make.ts'
 import { pickTopic } from './topics.ts'
 
@@ -28,7 +27,6 @@ export const freshdesk = makeAdapter({
         await frame.waitForSelector(`${INPUT}, .channel-list a.channel-link, input[type="email"]`, { state: 'visible', timeout: 30_000 }).catch(() => {})
         const channels = frame.locator('.channel-list a.channel-link')
         if (!(await frame.locator(INPUT).isVisible().catch(() => false)) && (await channels.count()) > 0) {
-            // Pick the topic a visitor with this question would click.
             const names = (await channels.allInnerTexts()).map((t) => t.trim())
             await channels.nth(await pickTopic(names, intent)).click()
         }

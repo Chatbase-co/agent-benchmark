@@ -1,6 +1,3 @@
-// Development aid: watch a run folder and print one line per finished
-// conversation that has audit findings (clean ones stay quiet).
-//   bun scripts/watch-audit.ts runs/<id> [done-marker-file] [marker-text]
 import { ConversationRecord } from '../src/domain/records.ts'
 import { auditConversation } from '../src/stages/audit.ts'
 

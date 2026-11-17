@@ -13,7 +13,6 @@ import { sierra } from './sierra.ts'
 import type { VendorAdapter } from './types.ts'
 import { zendesk } from './zendesk.ts'
 
-/** Every adapter, by widget id (Candidate.widget). A vendor can have several (Ada has two). */
 export const ADAPTERS: Record<string, VendorAdapter> = Object.fromEntries(
     [chatbase, ada, adaMessaging, agentforce, botpress, botsonic, decagon, fin, freshdesk, front, gorgias, livechat, sierra, zendesk].map((a) => [a.id, a])
 )
@@ -24,5 +23,4 @@ export function adapterFor(widget: string): VendorAdapter {
     return a
 }
 
-/** Every vendor name any adapter knows, hidden in every transcript. */
 export const ALL_VENDOR_NAMES = [...new Set(Object.values(ADAPTERS).flatMap((a) => a.names))]

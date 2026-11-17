@@ -24,6 +24,5 @@ export const botsonic = makeAdapter({
     },
     messages: { item: '.message-container .likes-container:not(#jumping-dots-container)', agent: '.likes-container:not(.sent)', shopper: '.sent' },
     busy: '#jumping-dots',
-    // Replies stream in with pauses; typing too early is ignored while it writes.
     quietMs: 5_000
 })

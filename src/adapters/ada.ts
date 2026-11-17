@@ -1,4 +1,3 @@
-// Ada's older embed (one store in the pool) and its newer messaging app.
 import { makeAdapter, nudge } from './make.ts'
 
 export const ada = makeAdapter({

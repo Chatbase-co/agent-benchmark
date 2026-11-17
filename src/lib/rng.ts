@@ -1,7 +1,3 @@
-// A small seeded random number generator, so a recorded seed reproduces
-// the same store draw and the same score ranges.
-
-/** mulberry32: fast, 32-bit state, good enough for sampling. */
 export function seededRandom(seed: number): () => number {
     let a = seed >>> 0
     return () => {
@@ -13,7 +9,6 @@ export function seededRandom(seed: number): () => number {
     }
 }
 
-/** Fisher–Yates shuffle into a new array. */
 export function shuffled<T>(items: readonly T[], random: () => number): T[] {
     const out = [...items]
     for (let i = out.length - 1; i > 0; i--) {
@@ -23,7 +18,6 @@ export function shuffled<T>(items: readonly T[], random: () => number): T[] {
     return out
 }
 
-/** A seed from a string, e.g. a run id, for sub-streams that must not share state. */
 export function seedFrom(text: string): number {
     let h = 2166136261
     for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619)

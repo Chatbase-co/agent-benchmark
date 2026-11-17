@@ -1,5 +1,3 @@
-// A small client for OpenAI's Decisions API (POST /v1/decisions).
-// Docs: https://developers.openai.com/api/docs/guides/decisions
 import { z } from 'zod'
 
 export const DECISIONS_MODEL = 'gpt-6-luna'
@@ -56,7 +54,6 @@ export async function decide(
             method: 'POST',
             headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
             body,
-            // A stalled connection must not hang a conversation: give up and retry.
             signal: AbortSignal.timeout(opts.timeoutMs ?? 120_000)
         }).catch((e) => e as Error)
         if (res instanceof Error) {

@@ -1,14 +1,11 @@
-// Sites (stores and non-store sites) and their product types.
 import { z } from 'zod'
 import { SiteKind, Vendor } from './terms.ts'
 
 export const Candidate = z.object({
     vendor: Vendor,
-    /** Which adapter reads this site's chat. A vendor can have several (Ada has two). */
     widget: z.string(),
     kind: SiteKind,
     url: z.string().url(),
-    /** How the cart is read: from the store's own cart data, or from the screenshot. */
     platform: z.enum(['shopify', 'other']).optional(),
     timezone: z.string(),
     source: z.enum(['Gorgias public list', 'found by us', 'Chatbase customer'])
@@ -32,20 +29,13 @@ export type ProductType = z.infer<typeof ProductType>
 
 export const ProductTypesFile = z.record(z.string(), ProductType)
 
-/** A site ready to draw: a candidate with its product type. */
 export type Site = Candidate & { key: string; productType: ProductType }
 
 const root = new URL('../../stores/', import.meta.url)
 
-/** Vendors that aren't run, with the reason shown on the site. */
 export const VendorExclusion = z.object({
-    /**
-     * not tested: excluded and disclosed.
-     * carried over: can't be run now, so the site keeps its last published results, labelled.
-     */
     status: z.enum(['not tested', 'carried over']),
     carriedFrom: z.record(z.string(), z.unknown()).optional(),
-    /** The one line shown with a carried-over vendor's results on the site. */
     siteNote: z.string().optional(),
     reason: z.string(),
     evidence: z.record(z.string(), z.unknown()),

@@ -1,5 +1,3 @@
-// Fin, on Intercom's Messenger. Intercom's loader won't start in a browser that
-// calls itself "HeadlessChrome", so runs use a visible browser window.
 import { closePopups, frameOf, makeAdapter, nudge } from './make.ts'
 import { pickTopic } from './topics.ts'
 
@@ -25,8 +23,6 @@ export const fin = makeAdapter({
             if (await start.isVisible().catch(() => false)) await start.click()
             else await page.evaluate(() => (window as unknown as { Intercom: (c: string) => void }).Intercom('showNewMessage'))
             input = frame.locator(COMPOSER).last()
-            // Some Fin chats start with a menu of topics and show the text box only after
-            // one is picked: pick the one a visitor with this question would pick.
             await frame.waitForSelector(`${TOPIC}, ${COMPOSER}`, { state: 'visible', timeout: 20_000 }).catch(() => {})
             if (!(await input.isVisible().catch(() => false)) && (await frame.locator(TOPIC).first().isVisible().catch(() => false))) {
                 const labels = (await frame.locator(TOPIC).allInnerTexts()).map((l) => l.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, '').trim())
@@ -38,7 +34,6 @@ export const fin = makeAdapter({
         if (await frame.locator('input[type="email"]').first().isVisible().catch(() => false)) throw new Error('chat asks for contact details before chatting')
         return { frame, input, view: page.locator('iframe[name="intercom-messenger-frame"]'), brand: [
                 frame.locator('header, nav, [class*="header" i] img, [data-testid*="header" i]'),
-                // Sender lines under messages ("Fin • AI Agent • Just now") name the vendor.
                 frame.getByText(/^\s*Fin\b|•\s*AI Agent\b/)
             ]
         }

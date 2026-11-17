@@ -6,7 +6,6 @@ const INPUT = '[data-testid="chat-input"]'
 const SELECTORS = {
     item: 'section[data-messages-container] > div',
     agent: '[data-slot="assistant-message"]',
-    // The widget repeats each message for screen readers ("The assistant said: …").
     ignore: '.sr-only'
 }
 
@@ -18,7 +17,6 @@ export const chatbase: VendorAdapter = {
     detects: (html) => /chatbase\.co\/embed\.min\.js|chatbase-bubble|window\.chatbase/.test(html),
 
     async open(page) {
-        // The bubble loads after the visitor interacts, as on a real visit.
         await page.mouse.wheel(0, 600)
         await page.mouse.move(400, 400)
         const bubble = page.locator('#chatbase-bubble-button')
@@ -37,7 +35,6 @@ export const chatbase: VendorAdapter = {
             brand: [
                 frame.locator('main[role="dialog"] h1'),
                 frame.locator('[data-slot="avatar"]'),
-                // "Powered by Chatbase" footer (shown on some plans)
                 frame.locator('div:has(> p:has-text("Powered by"))')
             ],
             messages: () => readMessages(frame, SELECTORS),

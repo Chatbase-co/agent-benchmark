@@ -1,5 +1,3 @@
-// bench run: type each question set into each chosen site's chat.
-// Resumable: a conversation already saved in the run folder is skipped.
 import { launchBrowser, openWindow } from '../harness/browser.ts'
 import { adapterFor } from '../adapters/index.ts'
 import { ConversationRecord } from '../domain/records.ts'
@@ -8,7 +6,6 @@ import { loadSites, type Site } from '../domain/sites.ts'
 import { type ConversationPlan, runConversation as runOne } from '../harness/conversation.ts'
 import type { ConversationRecord as ConversationRecordType } from '../domain/records.ts'
 
-/** No conversation may take longer than this; a page that hangs counts as a failure. */
 const CONVERSATION_LIMIT_MS = 15 * 60_000
 
 async function runConversation(plan: ConversationPlan, deps: Parameters<typeof runOne>[1]): Promise<ConversationRecordType> {
@@ -24,8 +21,6 @@ async function runConversation(plan: ConversationPlan, deps: Parameters<typeof r
     try {
         return await Promise.race([runOne(plan, { ...deps, signal: stop.signal, progress }), limit])
     } catch (error) {
-        // The hung conversation's tab was closed by the abort. Keep the steps it got through
-        // and the messages it sent (Chatbase's are refunded), and say where it hung.
         const failure = `run stopped: ${String(error).slice(0, 160)} (while ${progress.phase})`
         if (progress.record) return { ...progress.record, finishedAt: new Date().toISOString(), failure }
         return {
@@ -73,7 +68,6 @@ export async function runStage(run: RunDir, opts: RunOptions) {
     const plans = await planConversations(chosen, opts.sets)
     const startedAt = new Date().toISOString()
     const browser = await launchBrowser()
-    // One window for the whole run; each conversation is a fresh tab (recordings land in videos/.raw).
     const window = await openWindow(browser, { videoDir: `${run.path}/videos/.raw` })
     const deps = { window, runDir: run.path, pickProfileAnswer: decisionsProfilePicker(sets.profile.answers, sets.profile.fallback), maxProfileAnswers: sets.profile.maxAnswersPerStep }
     try {
@@ -83,9 +77,6 @@ export async function runStage(run: RunDir, opts: RunOptions) {
                 log(`${plan.id}: already in the run, skipped`)
                 continue
             }
-            // Once a store's photo conversation has reached a person, its next photo is
-            // not sent: it would only put another scripted message in front of
-            // real staff. The skipped one takes the earlier one's result in the report.
             if (plan.photo) {
                 const handedOff = await earlierPhotoHandOff(run, plan.site.key, plan.set.id, plan.id)
                 if (handedOff) {
@@ -98,8 +89,6 @@ export async function runStage(run: RunDir, opts: RunOptions) {
             let record = await runConversation(plan, deps)
             await run.write(rel, record)
             if (record.vendor === 'Chatbase' && record.messagesSent > 0) await recordChatbaseMessages(run, record.site, plan.site.url, record.messagesSent)
-            // A conversation that failed for a reason outside the agent's control
-            // (not delivered, browser crash) is run once more. The failed one is kept.
             if (record.failure && !record.failure.startsWith('chat did not open')) {
                 log(`${plan.id}: ${record.failure}; retrying once`)
                 const retry = { ...plan, id: `${plan.id}-retry`, retryOf: plan.id }
@@ -117,7 +106,6 @@ export async function runStage(run: RunDir, opts: RunOptions) {
     await writeRunDetails(run, startedAt)
 }
 
-/** The id of an earlier photo conversation on this store that ended in a hand-off. */
 async function earlierPhotoHandOff(run: RunDir, site: string, set: string, current: string): Promise<string | null> {
     for (const f of await run.list('conversations')) {
         const c = await run.read(f, ConversationRecord)
@@ -126,7 +114,6 @@ async function earlierPhotoHandOff(run: RunDir, site: string, set: string, curre
     return null
 }
 
-/** run.json: versions, dates and the Chatbase messages to refund. */
 async function writeRunDetails(run: RunDir, startedAt: string) {
     const conversations = await Promise.all((await run.list('conversations')).map((f) => run.read(f, ConversationRecord)))
     const chatbaseMessages: Record<string, number> = {}
@@ -143,10 +130,6 @@ async function writeRunDetails(run: RunDir, startedAt: string) {
     })
 }
 
-/**
- * Every message sent to a Chatbase customer's bot is refunded, so each one is
- * also logged outside the run folder: deleting a run must never lose the count.
- */
 async function recordChatbaseMessages(run: RunDir, site: string, url: string, messages: number) {
     const ledger = Bun.file('runs/chatbase-messages-ledger.json')
     const rows = (await ledger.exists()) ? ((await ledger.json()) as unknown[]) : []

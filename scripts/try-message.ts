@@ -1,7 +1,3 @@
-// Development aid: send ONE message to a site's chat, print what the adapter
-// read, and the element chain around the agent's reply text. It sends a real
-// message, so use it sparingly and only on eligible sites.
-//   bun scripts/try-message.ts <site-key> "<message>" [text the reply should contain]
 import { adapterFor } from '../src/adapters/index.ts'
 import { loadSites } from '../src/domain/sites.ts'
 import { launchBrowser } from '../src/harness/browser.ts'
@@ -18,8 +14,6 @@ const page = await (await browser.newContext({ viewport: { width: 1366, height: 
 await page.goto(site.url, { waitUntil: 'domcontentloaded', timeout: 60_000 })
 await page.waitForTimeout(3_000)
 const widget = await adapter.open(page, site)
-// Several messages can be sent in order, separated by "||".
-// PHOTO=<file> attaches a photo to the first message.
 const first = await ask(widget, adapter, { text: message.split('||')[0]!.trim(), photo: Bun.env.PHOTO })
 if (Bun.env.PHOTO) console.log('photo accepted:', first.photoAccepted)
 let reply = first.reply

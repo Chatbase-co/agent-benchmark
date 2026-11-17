@@ -24,11 +24,9 @@ export const gorgias = makeAdapter({
             frame,
             input: frame.locator(INPUT),
             view: page.locator('#chat-window'),
-            // The store's logo sits at the top of the conversation, not in a header.
             brand: [frame.locator('img[alt*="logo" i], [class*="logo" i], header img, header h1, header h2, [data-testid*="header" i]')]
         }
     },
-    // Product cards arrive first and the written answer several seconds later.
     quietMs: 8_000,
     messages: { item: '[role="log"] article', shopperText: '^You,|You said:' },
     busy: '[role="log"] [class*="typing" i], [data-testid*="typing" i]',
