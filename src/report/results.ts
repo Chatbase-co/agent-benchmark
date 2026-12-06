@@ -72,11 +72,8 @@ const inLane = (convs: readonly Scored[], lane: Lane, kind?: SiteKind) =>
 const siteSteps = (convs: readonly Scored[]): SiteSteps[] =>
     [...groupBy(convs, (c) => c.conv.site)].map(([site, cs]) => ({ site, points: cs.flatMap((c) => c.judgement.steps.map((s) => s.points)) }))
 
-const automated = (c: Scored) => c.conv.transferAt === null && !c.judgement.offer
-
 const EMPTY_LANE: LaneResult = {
     quality: null,
-    automation: null,
     conversations: 0,
     stores: 0,
     ranked: false,
@@ -104,7 +101,6 @@ function laneResults(byVendor: Map<string, Scored[]>, lane: ScoredLane, seed: nu
         const range = ranges[vendor] as Range
         out.set(vendor, {
             quality: round1(range.score),
-            automation: percent(count(mine, automated), mine.length),
             conversations: mine.length,
             stores: range.sites,
             ranked: isRanked(vendor),
@@ -230,7 +226,7 @@ function setSteps(live: readonly Scored[], sets: SetsFile, lane: Lane): SetSteps
     })
 }
 
-const CarriedLane = z.object({ quality: z.number(), automation: z.number(), conversations: z.number(), stores: z.number() })
+const CarriedLane = z.object({ quality: z.number(), conversations: z.number(), stores: z.number() })
 const CarriedFrom = z.object({
     generatedAt: z.string(),
     values: z.object({

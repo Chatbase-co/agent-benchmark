@@ -2,7 +2,6 @@ import type { Lane, SiteKind } from '../domain/terms.ts'
 
 export type LaneResult = {
     quality: number | null
-    automation: number | null
     conversations: number
     stores: number
     ranked: boolean
