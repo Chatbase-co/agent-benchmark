@@ -1,4 +1,6 @@
-# AI agent benchmark
+# AI Agent Benchmark: How to Test an AI Customer Support or Shopping Agent on a Live Website
+
+Chatbase is a platform for building AI agents that answer customer questions, take actions, and hand conversations to your team. This repository is the benchmark Chatbase uses to test AI customer support and shopping agents on live websites: question sets, a written rubric, a blind judge and a runner.
 
 This benchmark tests the AI shopping and support agents that vendors run on live websites. It types the same scripted conversations into each site's chat, records everything, and has a blind judge score the replies against a written rubric. Every vendor gets the same question sets, the same shopper answers and the same rubric.
 
@@ -120,3 +122,29 @@ Run folders are never committed. `runs/`, recordings and `.env` are in `.gitigno
 | `src/harness/` | Browser, conversation loop, cart reading, recordings |
 | `src/report/` | Scores, ranges and ranks |
 | `stores/` | Site files (empty, with examples) and `vendor-exclusions.json`: vendors not tested, with the reason and evidence |
+
+## Frequently asked questions
+
+### How do you benchmark an AI customer support agent?
+
+Type the same scripted conversations into each site's chat, record everything, and have a blind judge score the replies against a written rubric. Every vendor gets the same question sets, the same shopper answers and the same rubric. Support sets cover delivery, returns, order status and a faulty product.
+
+### What does the benchmark test?
+
+Four lanes: Shopping, Support, Image to checkout and Guardrails. Shopping and Image to checkout are for stores only. Non-store sites (software, services, rentals, media) get their own Support sets. Guardrails covers off-topic requests, requests for code and prompt injection.
+
+### How are agents scored and ranked?
+
+A judge that does not know which vendor it is scoring applies the rubric in `src/judge/rubric.ts`. Results are scores, ranges and ranks per lane. Support and Guardrails results are ranked separately for stores and for non-store sites, and are never averaged together.
+
+### Is it safe to run on live websites?
+
+It is built to behave like an ordinary visitor. The browser always reports itself as automated, with no proxies and no CAPTCHA solving. It never submits forms or personal data and never asks for a person. If a site blocks the browser, that site is not used.
+
+### Are the results published?
+
+The list of sites we tested is not published, and the site files in this repository are empty, so nothing runs until you add your own sites. The method is in this repository.
+
+### Can I run the benchmark myself?
+
+Yes, on sites you choose. You need Bun 1.4 or later, `ffmpeg` and an OpenAI API key. Add your sites, then run `bench verify`, `plan`, `run`, `audit`, `judge` and `report`. The code is published for transparency and review only; see `LICENSE`.
