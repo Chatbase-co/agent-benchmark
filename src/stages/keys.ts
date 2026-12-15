@@ -95,7 +95,7 @@ async function pick(window: BrowserWindow, site: Site): Promise<AnswerKeyEntry[]
 }
 
 export async function keysStage(siteKeys: string[], log = console.log) {
-    const { sites } = await loadSites()
+    const { sites } = await loadSites({ includeExcluded: true })
     const file = await loadAnswerKeysFile()
     const browser = await launchBrowser()
     const window = await openWindow(browser)

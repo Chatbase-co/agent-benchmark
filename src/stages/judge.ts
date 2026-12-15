@@ -19,7 +19,7 @@ export async function judgeStage(run: RunDir, opts: { log?: (line: string) => vo
     const log = opts.log ?? console.log
     const sets = await loadSets()
     const rubric = rubricText(sets.levels)
-    const { sites } = await loadSites()
+    const { sites } = await loadSites({ includeExcluded: true })
     const reviews = await loadReviews(run)
     let tokens = 0
 

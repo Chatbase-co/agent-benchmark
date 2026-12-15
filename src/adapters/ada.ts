@@ -17,7 +17,7 @@ export const ada = makeAdapter({
         const frame = (await handle.contentFrame())!
         await frame.waitForSelector('[data-testid="MessageInput"]', { timeout: 30_000 })
         await Bun.sleep(4_000)
-        return { frame, input: frame.locator('[data-testid="MessageInput"]'), view: page.locator('#ada-chat-frame'), brand: [frame.locator('header img, header h1, header h2')] }
+        return { frame, input: frame.locator('[data-testid="MessageInput"]'), view: page.locator('#ada-chat-frame'), brand: [frame.locator('header img, header h1, header h2'), frame.getByText(/powered by/i)] }
     },
     messages: { item: '[data-testid="MessageList"] > * > *, [data-testid="MessageList"] > *' },
     busy: '[data-testid*="yping" i], [class*="typing" i]',
@@ -45,7 +45,7 @@ export const adaMessaging = makeAdapter({
         if (!frame) throw new Error('Ada messaging app did not open')
         await Bun.sleep(4_000)
         const frameEl = page.locator('iframe[src*="static.ada.support/messaging"]').last()
-        return { frame, input: frame.locator(INPUT), view: frameEl, brand: [frame.locator('#ada-chat-header-title, header img, header [class*="avatar" i]')] }
+        return { frame, input: frame.locator(INPUT), view: frameEl, brand: [frame.locator('#ada-chat-header-title, header img, header [class*="avatar" i]'), frame.getByText(/powered by/i)] }
     },
     messages: { item: '[role="log"] [data-message-id]', ignore: '.sr-only, [data-testid*="timestamp" i]' },
     busy: '[data-testid*="yping" i], [class*="typing" i]',

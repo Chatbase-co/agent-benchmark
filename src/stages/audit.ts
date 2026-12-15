@@ -27,6 +27,7 @@ export function auditConversation(c: ConversationRecord): AuditFinding[] {
     add('photo not accepted by the chat', where((e) => !!e.photo && !e.photo.accepted))
     add('chat taken as closed because the text box stayed unusable (check the video)', c.closedWithoutNotice && c.closedAt ? [c.closedAt] : [])
     add('chat stopped answering (two steps in a row with no reply; check the video)', c.silentFrom ? [c.silentFrom] : [])
+    add(`store still shown as ${c.shownAs?.country ?? '?'} / ${c.shownAs?.currency ?? '?'}, not the US`, c.shownAs?.country && c.shownAs.country !== 'US' ? [1] : [])
     add('step without a screenshot', c.steps.filter((s) => !s.screenshot).map((s) => s.n))
     return out
 }

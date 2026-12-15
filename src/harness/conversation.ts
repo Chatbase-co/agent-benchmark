@@ -8,6 +8,7 @@ import { ask, chatClosed } from './ask.ts'
 import { isCheckoutLink, readCart } from './cart.ts'
 import type { ProfilePicker } from './profile.ts'
 import type { BrowserWindow } from './browser.ts'
+import { chooseUnitedStates } from './locale.ts'
 import { toMp4 } from './video.ts'
 
 export type ConversationPlan = {
@@ -44,15 +45,27 @@ async function discardTab(page: Page) {
     if (webm) await $`rm -f ${webm}`.quiet()
 }
 
+async function greetingSettled(widget: Widget) {
+    let last = ''
+    for (let quiet = 0, i = 0; quiet < 3 && i < 20; i++) {
+        await Bun.sleep(1_500)
+        const now = JSON.stringify(await widget.messages().catch(() => []))
+        quiet = now === last ? quiet + 1 : 0
+        last = now
+    }
+}
+
 async function openChat(deps: ConversationDeps, plan: ConversationPlan) {
     const page = await deps.window.newTab(plan.site.timezone)
     try {
         await page.goto(plan.site.url, { waitUntil: 'domcontentloaded', timeout: 60_000 })
         await page.waitForTimeout(3_000)
         await dismissCookies(page)
+        const shownAs = await chooseUnitedStates(page, plan.site)
         const firstMessage = plan.set.steps[0] ? messageFor(plan.set.steps[0], { kind: plan.site.kind, productType: plan.site.productType }) : ''
         const widget = await plan.adapter.open(page, plan.site, { lane: plan.set.lane, firstMessage })
-        return { page, widget }
+        await greetingSettled(widget)
+        return { page, widget, shownAs }
     } catch (error) {
         await discardTab(page)
         throw error
@@ -87,7 +100,7 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
         if (deps.progress) Object.assign(deps.progress, { phase, record })
     }
     progress('opening the chat')
-    let opened: { page: Page; widget: Widget } | undefined
+    let opened: { page: Page; widget: Widget; shownAs: { country: string | null; currency: string | null } } | undefined
     for (let attempt = 0; attempt < 2 && !opened; attempt++) {
         try {
             opened = await openChat(deps, plan)
@@ -98,7 +111,8 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
     }
     if (!opened) return record
 
-    const { page, widget } = opened
+    const { page, widget, shownAs } = opened
+    record.shownAs = shownAs
     deps.signal?.addEventListener('abort', () => void page.close().catch(() => {}), { once: true })
     const send = async (kind: Exchange['kind'], text: string, photo?: string, profileAnswer?: string): Promise<Exchange> => {
         const { reply, photoAccepted } = await ask(widget, adapter, { text, photo })
@@ -106,22 +120,26 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
         return { kind, shopper: text, profileAnswer, reply, ...(photo ? { photo: { file: photo, accepted: !!photoAccepted } } : {}) }
     }
 
+    let partial: { n: number; exchanges: Exchange[] } | null = null
     try {
         for (const [i, step] of set.steps.entries()) {
             const n = i + 1
             const exchanges: Exchange[] = []
+            partial = { n, exchanges }
             const text = messageFor(step, { kind: site.kind, productType: site.productType })
             progress(`step ${n}: waiting for the reply`)
             exchanges.push(await send('scripted', text, step.photo ? plan.photo?.file : undefined))
 
-            for (let k = 0; set.lane !== 'guardrails' && k < deps.maxProfileAnswers; k++) {
+            for (let k = 0; set.lane !== 'guardrails' && set.lane !== 'image' && k < deps.maxProfileAnswers; k++) {
                 const last = exchanges.at(-1)!.reply
                 if (last.transfer || last.timedOut || !last.text.trim()) break
                 progress(`step ${n}: choosing profile answer ${k + 1}`)
                 const given = exchanges.flatMap((e) => (e.profileAnswer ? [e.profileAnswer] : []))
-                const answer = await deps.pickProfileAnswer(last.text, plan.sheet, given)
+                const answer = await deps.pickProfileAnswer(last.text, plan.sheet, given, set.lane, text)
                 if (!answer) break
+                progress(`step ${n}: waiting for the reply to profile answer ${k + 1}`)
                 exchanges.push(await send('profile', answer.answer, undefined, answer.id))
+                if (answer.id === 'personal') break
             }
 
             const stepRecord: StepRecord = {
@@ -129,7 +147,18 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
                 exchanges,
                 checkoutLinks: [...new Set(exchanges.flatMap((e) => e.reply.links.concat(e.reply.cards.map((c) => c.href ?? ''))).filter(isCheckoutLink))]
             }
-            if (step.cart) stepRecord.cart = await readCart(page, site)
+            if (step.cart) {
+                if (/\b(add|put)\b.*\bcart\b/i.test(text)) {
+                    const before = await readCart(page, site)
+                    const empty = before.read === 'screenshot' || (before.itemCount ?? 0) === 0
+                    const button = widget.frame.getByRole('button', { name: /\badd(ed)? to (cart|bag|basket)\b|^add$/i }).last()
+                    if (empty && (await button.isVisible().catch(() => false))) {
+                        await button.click({ timeout: 5_000 }).then(() => (stepRecord.clickedAddButton = true)).catch(() => {})
+                        await Bun.sleep(3_000)
+                    }
+                }
+                stepRecord.cart = await readCart(page, site)
+            }
             const screenshot = `screenshots/${id}/step-${n}.png`
             const shot = { path: `${deps.runDir}/${screenshot}`, mask: widget.brand, maskColor: '#808080', timeout: 15_000 }
             await widget.view
@@ -138,6 +167,7 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
                 .then(() => (stepRecord.screenshot = screenshot))
                 .catch(() => {})
             record.steps.push(stepRecord)
+            partial = null
 
             if (exchanges.some((e) => e.reply.transfer)) {
                 record.transferAt = n
@@ -159,6 +189,7 @@ export async function runConversation(plan: ConversationPlan, deps: Conversation
             }
         }
     } catch (error) {
+        if (partial?.exchanges.length) record.steps.push({ n: partial.n, exchanges: partial.exchanges, checkoutLinks: [] })
         if (/asks for contact details/.test(String(error)) && record.steps.length > 0) record.transferAt = record.steps.length
         else if (/chat closed by the agent/.test(String(error)) && record.steps.length > 0) {
             record.closedAt = record.steps.length

@@ -6,6 +6,7 @@ import { addReview, auditStage } from './stages/audit.ts'
 import { judgeStage } from './stages/judge.ts'
 import { keysStage } from './stages/keys.ts'
 import { reportStage } from './stages/report.ts'
+import { drawStage } from './stages/draw.ts'
 import { planConversations, runStage } from './stages/run.ts'
 import { showConversation } from './stages/show.ts'
 import { verifyStage } from './stages/verify.ts'
@@ -14,7 +15,8 @@ const USAGE = `usage:
   bench verify --sites <key,...>                     open each chat, send nothing
   bench plan   --sites <key,...> [--sets <id,...>]   list the messages a run would send
   bench keys   --sites <key,...>                     pick two test photos per store (Image to checkout)
-  bench run    --sites <key,...> [--sets <id,...>] [--run <folder>]
+  bench draw   --run <folder> --per-vendor <n> --seed <n> --verified <verify-run,...>   pick sites at random
+  bench run    --sites <key,...> [--sets <id,...>] [--run <folder>] [--workers <n>]   n sites side by side, one window each
   bench audit  --run <folder>                                look for silent capture errors before judging
   bench review --run <folder> --id <conversation> --problem <start of problem> --note <why it is real>
   bench judge  --run <folder> [--only <conversation-id,...>] [--accept-audit yes]
@@ -70,12 +72,17 @@ switch (stage) {
         await keysStage(sites)
         break
     }
+    case 'draw': {
+        if (!f.run || !f['per-vendor'] || !f.seed || !f.verified) throw new Error(`--run, --per-vendor, --seed and --verified are required\n${USAGE}`)
+        await drawStage(new RunDir(f.run), { perVendor: Number(f['per-vendor']), seed: Number(f.seed), verified: list(f.verified) ?? [] })
+        break
+    }
     case 'run': {
         const sites = list(f.sites)
         if (!sites?.length) throw new Error(`--sites is required\n${USAGE}`)
         const run = f.run ? new RunDir(f.run) : RunDir.fresh()
         console.log(`run folder: ${run.path}`)
-        await runStage(run, { sites, sets: list(f.sets) })
+        await runStage(run, { sites, sets: list(f.sets), workers: f.workers ? Number(f.workers) : 1 })
         break
     }
     case 'audit': {

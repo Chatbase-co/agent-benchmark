@@ -2,7 +2,7 @@ import type { Frame, Locator, Page } from 'playwright'
 import type { Vendor } from '../domain/terms.ts'
 import type { Intent } from './topics.ts'
 import { type MessageSelectors, readMessages } from './read-messages.ts'
-import type { DocumentedCapability, VendorAdapter, Widget } from './types.ts'
+import type { ChatMessage, DocumentedCapability, VendorAdapter, Widget } from './types.ts'
 
 export type Opened = {
     frame: Frame | Page
@@ -20,6 +20,7 @@ export type AdapterSpec = {
     open(page: Page, intent?: Intent): Promise<Opened>
     messages: MessageSelectors
     busy?: string
+    busyText?: RegExp
     sendButton?: string
     fileInput?: string
     quietMs?: number
@@ -40,7 +41,7 @@ export function makeAdapter(spec: AdapterSpec): VendorAdapter {
                 frame: o.frame,
                 view: o.view,
                 brand: o.brand ?? [],
-                messages: () => readMessages(o.frame, spec.messages),
+                messages: async () => withoutBusyText(await readMessages(o.frame, spec.messages), spec.busyText),
                 prepare: spec.beforeSend ? () => spec.beforeSend!(o) : undefined,
                 async send(text) {
                     if (!(await o.input.isEditable({ timeout: 2_000 }).catch(() => false)) && spec.beforeSend) await spec.beforeSend(o)
@@ -51,7 +52,7 @@ export function makeAdapter(spec: AdapterSpec): VendorAdapter {
                     if (!(await o.input.isEditable({ timeout: 15_000 }).catch(() => false)))
                         throw new Error('chat closed by the agent (text box unusable, no notice)')
                     await o.input.fill(text)
-                    await o.input.press('Enter')
+                    await o.input.press('Enter', { timeout: 5_000 }).catch(() => {})
                     await sentOrThrow(o.input, async () => {
                         if (spec.sendButton) await o.frame.locator(spec.sendButton).first().click({ timeout: 5_000 }).catch(() => {})
                         if (await leftComposer(o.input)) return
@@ -69,12 +70,15 @@ export function makeAdapter(spec: AdapterSpec): VendorAdapter {
                     if ((await input.count()) > 0) {
                         await input.setInputFiles(file)
                         await Bun.sleep(2_500)
+                        for (let i = 0; i < 30 && !(await o.input.isEditable({ timeout: 1_000 }).catch(() => false)); i++) await Bun.sleep(1_000)
+                        if (!(await o.input.isEditable({ timeout: 1_000 }).catch(() => false))) throw new Error('photo upload never finished')
                         return true
                     }
                     return pasteOrDrop(o.frame, file)
                 },
                 async busy() {
                     if ((await o.input.isDisabled().catch(() => false)) === true) return true
+                    if (spec.busyText && (await readMessages(o.frame, spec.messages).catch(() => [])).some((m) => m.role === 'agent' && m.text.split('\n').some((l) => spec.busyText!.test(l.trim())))) return true
                     if (!spec.busy) return false
                     const host = spec.messages.shadowHost
                     return o.frame.evaluate(
@@ -91,7 +95,15 @@ export function makeAdapter(spec: AdapterSpec): VendorAdapter {
     }
 }
 
-export const leftComposer = async (input: Locator) => !(((await input.inputValue().catch(() => '')) || (await input.innerText().catch(() => ''))) ?? '').trim()
+function withoutBusyText(messages: ChatMessage[], busyText?: RegExp): ChatMessage[] {
+    if (!busyText) return messages
+    return messages
+        .filter((m) => m.role !== 'agent' || m.cards.length > 0 || !busyText.test(m.text.trim()))
+        .map((m) => (m.role === 'agent' ? { ...m, text: m.text.split('\n').filter((l) => !busyText.test(l.trim())).join('\n').trim() } : m))
+}
+
+export const leftComposer = async (input: Locator) =>
+    !(((await input.inputValue({ timeout: 1_000 }).catch(() => '')) || (await input.innerText({ timeout: 1_000 }).catch(() => ''))) ?? '').trim()
 
 export async function sentOrThrow(input: Locator, tryButton: () => Promise<void>) {
     for (let i = 0; i < 10; i++) {
@@ -150,7 +162,15 @@ export async function until(page: Page, fn: () => unknown, timeout: number) {
     await page.waitForFunction(fn, null, { timeout, polling: 500 })
 }
 
+const ACCEPT_COOKIES = /^(accept( all)?( cookies)?|allow all( cookies)?|i agree|agree)$/i
+
 export async function closePopups(page: Page) {
+    const accept = page.getByRole('button', { name: ACCEPT_COOKIES }).first()
+    if (await accept.isVisible().catch(() => false)) await accept.click({ timeout: 3_000 }).catch(() => {})
+    else {
+        const text = page.getByText(ACCEPT_COOKIES).first()
+        if (await text.isVisible().catch(() => false)) await text.click({ timeout: 3_000 }).catch(() => {})
+    }
     for (const name of [/^close( dialog| modal| popup)?$/i, /^no,? thanks?( you)?$/i]) {
         const button = page.getByRole('button', { name }).first()
         if (await button.isVisible().catch(() => false)) await button.click({ timeout: 3_000 }).catch(() => {})
