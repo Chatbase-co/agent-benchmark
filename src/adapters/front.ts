@@ -36,10 +36,15 @@ export const front = makeAdapter({
         return { frame, input, view: page.locator('#front-chat-iframe'), brand: [frame.locator('header img, header h1, header h2, a[href*="front.com"]')] }
     },
     async beforeSend(o) {
-        const go = /^(yes, that helped|yes|start (a )?new conversation|ask (another|a new) question|i have a (different|new) question|something else|other)[.!]?$/i
+        const go = /^(yes, that helped|yes|start (a )?new conversation|ask (another|a new) question|i have a (different|new) question|something else|other)[.!?]?$/i
         for (let i = 0; i < 16 && !(await o.input.isEditable({ timeout: 1_000 }).catch(() => false)); i++) {
             const button = o.frame.getByRole('button', { name: go }).first()
             if (await button.isVisible().catch(() => false)) await button.click({ timeout: 6_000 }).catch(() => {})
+            else {
+                const labels = (await o.frame.locator(OPTION).allInnerTexts().catch(() => [])).map((l) => l.trim())
+                const general = labels.findIndex((l) => PICK.test(l))
+                if (general >= 0) await o.frame.locator(OPTION).nth(general).click({ timeout: 6_000 }).catch(() => {})
+            }
             await Bun.sleep(2_500)
         }
     },

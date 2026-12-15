@@ -1,4 +1,4 @@
-import { seededRandom, shuffled } from '../lib/rng.ts'
+import { seedFrom, seededRandom, shuffled } from '../lib/rng.ts'
 import type { SiteKind, Vendor } from '../domain/terms.ts'
 
 export type Drawable = { key: string; vendor: Vendor; kind: SiteKind }
@@ -17,7 +17,6 @@ export function draw(eligible: readonly Drawable[], seed: number, perVendor = 6)
         const id = `${s.vendor}|${s.kind}`
         groups.set(id, [...(groups.get(id) ?? []), s])
     }
-    const random = seededRandom(seed)
     const drawn: Drawable[] = []
     const short: DrawResult['short'] = []
     for (const id of [...groups.keys()].sort()) {
@@ -25,7 +24,7 @@ export function draw(eligible: readonly Drawable[], seed: number, perVendor = 6)
         const first = group[0]
         if (!first) continue
         if (group.length < perVendor) short.push({ vendor: first.vendor, kind: first.kind, eligible: group.length })
-        drawn.push(...shuffled(group, random).slice(0, perVendor))
+        drawn.push(...shuffled(group, seededRandom(seedFrom(`${seed}|${id}`))).slice(0, perVendor))
     }
     return { seed, perVendor, drawn, short }
 }

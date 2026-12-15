@@ -16,7 +16,7 @@ export type VerifyResult = {
 }
 
 export async function verifyStage(run: RunDir, siteKeys: string[], log = console.log): Promise<VerifyResult[]> {
-    const { sites } = await loadSites()
+    const { sites } = await loadSites({ includeExcluded: true })
     const browser = await launchBrowser()
     const window = await openWindow(browser)
     const results: VerifyResult[] = []

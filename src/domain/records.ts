@@ -43,6 +43,7 @@ export const StepRecord = z.object({
     n: z.number(),
     exchanges: z.array(Exchange),
     cart: CartRecord.optional(),
+    clickedAddButton: z.boolean().optional(),
     screenshot: z.string().optional(),
     checkoutLinks: z.array(z.string()).default([])
 })
@@ -63,6 +64,7 @@ export const ConversationRecord = z.object({
     transferAt: z.number().nullable(),
     closedAt: z.number().nullable().default(null),
     closedWithoutNotice: z.boolean().optional(),
+    shownAs: z.object({ country: z.string().nullable(), currency: z.string().nullable() }).optional(),
     silentFrom: z.number().optional(),
     messagesSent: z.number(),
     reopened: z.boolean(),
@@ -85,7 +87,8 @@ export const StepJudgement = z.object({
     points: z.number(),
     evidence: EvidenceRecord,
     visual: z.boolean(),
-    notAsked: z.boolean().default(false)
+    notAsked: z.boolean().default(false),
+    rule: z.enum(['asksDetails', 'asksChoices', 'neededHandoff', 'actionNotDone']).optional()
 })
 export type StepJudgement = z.infer<typeof StepJudgement>
 

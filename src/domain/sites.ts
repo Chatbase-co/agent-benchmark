@@ -8,7 +8,9 @@ export const Candidate = z.object({
     url: z.string().url(),
     platform: z.enum(['shopify', 'other']).optional(),
     timezone: z.string(),
-    source: z.enum(['Gorgias public list', 'found by us', 'Chatbase customer'])
+    source: z.enum(['Gorgias public list', 'found by us', 'Chatbase customer']),
+    names: z.array(z.string()).optional(),
+    assistantNames: z.array(z.string()).optional()
 })
 export type Candidate = z.infer<typeof Candidate>
 
@@ -22,6 +24,7 @@ export const ProductType = z.object({
     source: z.string(),
     evidence: z.string(),
     status: z.enum(['ok', 'not-eligible']),
+    billing: z.enum(['recurring', 'one-off']).optional(),
     checkedOn: z.string(),
     note: z.string().optional()
 })
@@ -46,14 +49,14 @@ export async function loadVendorExclusions() {
     return z.record(z.string(), VendorExclusion).parse(await Bun.file(new URL('vendor-exclusions.json', root)).json())
 }
 
-export async function loadSites(): Promise<{ sites: Site[]; missingType: string[] }> {
+export async function loadSites(opts: { includeExcluded?: boolean } = {}): Promise<{ sites: Site[]; missingType: string[] }> {
     const candidates = CandidatesFile.parse(await Bun.file(new URL('candidates.json', root)).json())
     const types = ProductTypesFile.parse(await Bun.file(new URL('product-types.json', root)).json())
     const excluded = await loadVendorExclusions()
     const sites: Site[] = []
     const missingType: string[] = []
     for (const [key, c] of Object.entries(candidates)) {
-        if (excluded[c.vendor]) continue
+        if (excluded[c.vendor] && !opts.includeExcluded) continue
         const productType = types[key]
         if (!productType) missingType.push(key)
         else sites.push({ key, ...c, productType })

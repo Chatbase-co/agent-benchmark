@@ -10,6 +10,7 @@ export type ChatMessage = {
     text: string
     cards: Card[]
     links: string[]
+    photos?: number
 }
 
 export interface Widget {

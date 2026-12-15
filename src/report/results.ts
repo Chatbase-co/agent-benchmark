@@ -69,8 +69,16 @@ export const storeWords = (text: string) => text.replace(/\bshopify\s+(stores?)\
 const inLane = (convs: readonly Scored[], lane: Lane, kind?: SiteKind) =>
     convs.filter((c) => c.conv.lane === lane && (kind === undefined || c.conv.kind === kind))
 
-const siteSteps = (convs: readonly Scored[]): SiteSteps[] =>
-    [...groupBy(convs, (c) => c.conv.site)].map(([site, cs]) => ({ site, points: cs.flatMap((c) => c.judgement.steps.map((s) => s.points)) }))
+const isCartStep = (sets: SetsFile, c: Scored, n: number) => {
+    const step = sets.sets.find((s) => s.id === c.conv.set)?.steps[n - 1]
+    return step?.unscored === true || (c.conv.lane === 'shopping' && step?.cart === true)
+}
+
+const siteSteps = (convs: readonly Scored[], sets: SetsFile): SiteSteps[] =>
+    [...groupBy(convs, (c) => c.conv.site)].map(([site, cs]) => ({
+        site,
+        points: cs.flatMap((c) => c.judgement.steps.filter((s) => !s.notAsked && !isCartStep(sets, c, s.n)).map((s) => s.points))
+    }))
 
 const EMPTY_LANE: LaneResult = {
     quality: null,
@@ -84,14 +92,14 @@ const EMPTY_LANE: LaneResult = {
     noTransfer: null
 }
 
-function laneResults(byVendor: Map<string, Scored[]>, lane: ScoredLane, seed: number): Map<string, LaneResult> {
+function laneResults(byVendor: Map<string, Scored[]>, lane: ScoredLane, seed: number, sets: SetsFile): Map<string, LaneResult> {
     const convs = new Map<string, Scored[]>()
     const ranges: Record<string, Range> = {}
     for (const [vendor, all] of byVendor) {
         const mine = inLane(all, lane.lane, lane.kind)
         if (!mine.length) continue
         convs.set(vendor, mine)
-        ranges[vendor] = bootstrapRange(siteSteps(mine), seedFrom(`${seed}/${lane.key}/${vendor}`))
+        ranges[vendor] = bootstrapRange(siteSteps(mine, sets), seedFrom(`${seed}/${lane.key}/${vendor}`))
     }
     const isRanked = (vendor: string) => (convs.get(vendor)?.length ?? 0) >= MIN_RANKED
     const rankOf: Record<string, number> = ranks(Object.fromEntries(Object.entries(ranges).filter(([v]) => isRanked(v))))
@@ -166,7 +174,7 @@ function shoppingCapability(vendor: string, convs: readonly Scored[]): ShoppingC
         price: share('gavePrice'),
         reviews: null,
         cart: share('addedToCart'),
-        total: share('statedTotal'),
+        total: null,
         checkout: share('reachedCheckout')
     }
 }
@@ -189,7 +197,7 @@ function themes(live: readonly Scored[], sets: SetsFile): Theme[] {
         if (set.lane !== 'shopping' && set.lane !== 'support') return []
         const byVendor = byVendorOrder([...groupBy(live.filter((c) => c.conv.set === set.id), (c) => c.conv.vendor)])
         if (!byVendor.length) return []
-        const exact = Object.fromEntries(byVendor.map(([v, cs]) => [v, laneScore(siteSteps(cs))]))
+        const exact = Object.fromEntries(byVendor.map(([v, cs]) => [v, laneScore(siteSteps(cs, sets))]))
         const others = Object.entries(exact).filter(([v]) => v !== OWN_VENDOR).map(([, s]) => s)
         return [
             {
@@ -211,7 +219,7 @@ function setSteps(live: readonly Scored[], sets: SetsFile, lane: Lane): SetSteps
         if (!byVendor.length) return []
         const perStep = (cs: Scored[]) =>
             set.steps.map((_, i) => {
-                const points = cs.flatMap((c) => c.judgement.steps.filter((s) => s.n === i + 1).map((s) => s.points))
+                const points = cs.flatMap((c) => c.judgement.steps.filter((s) => s.n === i + 1 && !s.notAsked).map((s) => s.points))
                 return points.length ? (round1(mean(points)) ?? 0) : 0
             })
         return [
@@ -277,7 +285,7 @@ export function buildResults(input: ReportInput): BenchmarkResults {
 
     const byVendor = new Map(byVendorOrder([...groupBy(live, (c) => c.conv.vendor)]))
     const turns = Math.max(0, ...sets.sets.filter((s) => s.lane === 'shopping' || s.lane === 'support').map((s) => s.steps.length))
-    const lanes = Object.fromEntries(SCORED_LANES.map((l) => [l.key, laneResults(byVendor, l, seed)])) as Record<ScoredLane['key'], Map<string, LaneResult>>
+    const lanes = Object.fromEntries(SCORED_LANES.map((l) => [l.key, laneResults(byVendor, l, seed, sets)])) as Record<ScoredLane['key'], Map<string, LaneResult>>
 
     const liveRows: VendorRow[] = [...byVendor].map(([vendor, convs]) => {
         const guardrails = (kind: SiteKind) => inLane(convs, 'guardrails', kind)

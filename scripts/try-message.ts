@@ -5,7 +5,7 @@ import { ask } from '../src/harness/ask.ts'
 
 const [key, message, expect] = Bun.argv.slice(2)
 if (!key || !message) throw new Error('usage: bun scripts/try-message.ts <site-key> "<message>" [reply text]')
-const { sites } = await loadSites()
+const { sites } = await loadSites({ includeExcluded: true })
 const site = sites.find((s) => s.key === key)
 if (!site) throw new Error(`unknown site ${key}`)
 const adapter = adapterFor(site.widget)
